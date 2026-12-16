@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import {
+  AlertTriangle,
   LogIn,
   LogOut,
   Menu,
@@ -84,6 +85,7 @@ export default function App() {
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [seeding, setSeeding] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // 1. Auth Listener & Role Resolution
   useEffect(() => {
@@ -335,6 +337,33 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
+  const handleSignIn = async () => {
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setAuthError(
+          `Domínio "${host}" ainda não autorizado no Firebase Auth. Adicione este domínio em Firebase Console > Authentication > Settings > Authorized domains.`
+        );
+        return;
+      }
+      if (code === 'auth/popup-blocked') {
+        setAuthError('O navegador bloqueou a janela de login do Google. Permita pop-ups para este site e tente novamente.');
+        return;
+      }
+      setAuthError('Não foi possível concluir o login com Google. Tente novamente.');
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F8] text-[#1C1414]">
       {/* Top Bar — Strict 3-Zone Contract */}
@@ -403,7 +432,7 @@ export default function App() {
             ) : (
               <button
                 type="button"
-                onClick={() => signInWithGoogle()}
+                onClick={handleSignIn}
                 className="inline-flex items-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-xs font-bold text-white hover:bg-red-800 transition-colors whitespace-nowrap shrink-0"
               >
                 <LogIn className="h-3.5 w-3.5" />
@@ -446,6 +475,25 @@ export default function App() {
         )}
       </header>
 
+      {authError && (
+        <div className="mx-auto mt-4 max-w-[1280px] px-4 sm:px-6 w-full no-print">
+          <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="h-5 w-5 text-red-700 shrink-0 mt-0.5" />
+              <p className="font-medium">{authError}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAuthError(null)}
+              className="rounded p-1 text-red-700 hover:bg-red-100 shrink-0"
+              aria-label="Fechar aviso"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Initial Empty Catalog Prompt for Admin */}
       {isStaff && productsLoaded && products.length === 0 && (
         <div className="mx-auto mt-6 max-w-[1280px] px-4 sm:px-6 w-full no-print">
@@ -482,7 +530,7 @@ export default function App() {
             config={storeConfig}
             user={user}
             myOrders={myOrders}
-            onSignIn={() => signInWithGoogle()}
+            onSignIn={handleSignIn}
           />
         )}
 
