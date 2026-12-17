@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  activeFirebaseProjectId,
   auth,
   db,
   handleFirestoreError,
@@ -352,7 +353,7 @@ export default function App() {
       if (code === 'auth/unauthorized-domain') {
         const host = typeof window !== 'undefined' ? window.location.hostname : '';
         setAuthError(
-          `Domínio "${host}" ainda não autorizado no Firebase Auth. Adicione este domínio em Firebase Console > Authentication > Settings > Authorized domains.`
+          `Domínio "${host}" ainda não autorizado no projeto Firebase "${activeFirebaseProjectId}". Verifique se este é o projeto correto e adicione "${host}" em Firebase Console > Authentication > Settings > Authorized domains.`
         );
         return;
       }

@@ -14,7 +14,27 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+const env = import.meta.env;
+const resolvedFirebaseConfig =
+  env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID
+    ? {
+        apiKey: env.VITE_FIREBASE_API_KEY,
+        authDomain:
+          env.VITE_FIREBASE_AUTH_DOMAIN ||
+          `${env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+        projectId: env.VITE_FIREBASE_PROJECT_ID,
+        storageBucket:
+          env.VITE_FIREBASE_STORAGE_BUCKET ||
+          `${env.VITE_FIREBASE_PROJECT_ID}.firebasestorage.app`,
+        messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+        appId: env.VITE_FIREBASE_APP_ID || '',
+        firestoreDatabaseId: env.VITE_FIREBASE_DATABASE_ID || '(default)',
+      }
+    : firebaseConfig;
+
+export const activeFirebaseProjectId = resolvedFirebaseConfig.projectId;
+
+const app = initializeApp(resolvedFirebaseConfig);
 
 export const db = initializeFirestore(
   app,
@@ -23,7 +43,7 @@ export const db = initializeFirestore(
       tabManager: persistentMultipleTabManager(),
     }),
   },
-  firebaseConfig.firestoreDatabaseId
+  resolvedFirebaseConfig.firestoreDatabaseId || '(default)'
 );
 
 export const auth = getAuth(app);
